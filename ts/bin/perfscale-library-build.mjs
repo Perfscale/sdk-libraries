@@ -67,7 +67,7 @@ if (!entry || !out) usage(1);
 // the config world, which adds the `config-schema` export.
 const entrySource = readFileSync(entry, "utf8");
 const hasConfigSchema = kind !== "reporter" && /\bconfigSchema\s*:/.test(entrySource);
-const lifecycle = kind === "reporter" && /\bon(Start|Before|Iteration|Step|Error|After)\s*:/.test(entrySource);
+const lifecycle = kind === "reporter" && /\bon(Start|Before|Iteration|Step|Error|After)(\s*:|\s*\()/.test(entrySource);
 let build;
 try {
   build = selectBuild({ kind, process: processCapability, hasConfigSchema, lifecycle });
