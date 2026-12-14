@@ -45,6 +45,7 @@
     }
   },
   "devDependencies": {
+    "@napi-rs/lzma-wasm32-wasi": "^1.5.3",
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   }

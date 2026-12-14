@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  defineReporter,
+  hasLifecycleHooks,
+  testLifecycle,
+  type LifecycleReporterDefinition,
+  type ReportV1,
+} from "../src/index.ts";
+
+const report = {
+  schemaVersion: "report@v1",
+  run: { run_id: "run-1", engine: "native", perfscale_version: "test", started_at: "now", duration_s: 1 },
+  seq: null,
+  samples: [],
+} as ReportV1;
+
+describe("lifecycle reporters", () => {
+  it("detects hooks without requiring them for final-only reporters", () => {
+    assert.equal(hasLifecycleHooks(defineReporter({ onReport() {} })), false);
+    assert.equal(
+      hasLifecycleHooks(defineReporter({ onStart() {}, onReport() {} } as LifecycleReporterDefinition)),
+      true,
+    );
+  });
+
+  it("runs every event before the final report and preserves definition state", () => {
+    const seen: string[] = [];
+    const definition: LifecycleReporterDefinition = {
+      onStart(event: { run_id: string }) {
+        seen.push(`start:${event.run_id}`);
+      },
+      onBefore() {
+        seen.push("before");
+      },
+      onIteration(event: { iteration: number }) {
+        seen.push(`iteration:${event.iteration}`);
+      },
+      onStep(event: { step?: string }) {
+        seen.push(`step:${event.step}`);
+      },
+      onError(event: { phase: string }) {
+        seen.push(`error:${event.phase}`);
+      },
+      onAfter() {
+        seen.push("after");
+      },
+      onReport(report) {
+        seen.push(`report:${report.run.run_id}`);
+        return seen.join(",");
+      },
+    };
+    const def = defineReporter(definition);
+    const result = testLifecycle(def, report, [
+      { name: "onStart", payload: { run_id: "run-1", environment: {}, configuration: {}, scenario: {} } },
+      { name: "onBefore", payload: { run_id: "run-1" } },
+      { name: "onIteration", payload: { vu_id: 1, iteration: 1 } },
+      { name: "onStep", payload: { phase: "step", step: "login" } },
+      { name: "onError", payload: { phase: "check" } },
+      { name: "onAfter", payload: { run_id: "run-1" } },
+    ]);
+    assert.equal(
+      result.summary,
+      "start:run-1,before,iteration:1,step:login,error:check,after,report:run-1",
+    );
+    assert.deepEqual(result.events, ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"]);
+  });
+});

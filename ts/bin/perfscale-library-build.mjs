@@ -67,9 +67,10 @@ if (!entry || !out) usage(1);
 // the config world, which adds the `config-schema` export.
 const entrySource = readFileSync(entry, "utf8");
 const hasConfigSchema = kind !== "reporter" && /\bconfigSchema\s*:/.test(entrySource);
+const lifecycle = kind === "reporter" && /\bon(Start|Before|Iteration|Step|Error|After)\s*:/.test(entrySource);
 let build;
 try {
-  build = selectBuild({ kind, process: processCapability, hasConfigSchema });
+  build = selectBuild({ kind, process: processCapability, hasConfigSchema, lifecycle });
 } catch (e) {
   console.error(`error: ${e.message}`);
   usage(1);
@@ -143,7 +144,13 @@ if (kind === "reporter") {
     console.error(`error: could not parse the package version from ${witPath}`);
     process.exit(1);
   }
-  wrapperSource = `import def from ${JSON.stringify(entryAbs)};
+  wrapperSource = lifecycle
+    ? `import def from ${JSON.stringify(entryAbs)};
+import { __exportLifecycleReporter } from ${JSON.stringify(sdkEntry)};
+import { emitFile } from "perfscale:reporter/host@${version}";
+export const { reporter, lifecycle } = __exportLifecycleReporter(def, emitFile);
+`
+    : `import def from ${JSON.stringify(entryAbs)};
 import { __exportReporter } from ${JSON.stringify(sdkEntry)};
 import { emitFile } from "perfscale:reporter/host@${version}";
 export const reporter = __exportReporter(def, emitFile);
