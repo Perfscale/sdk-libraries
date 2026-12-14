@@ -66,3 +66,52 @@ describe("lifecycle reporters", () => {
     assert.deepEqual(result.events, ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"]);
   });
 });
+
+
+describe("lifecycle mutation coverage", () => {
+  it("detects each lifecycle hook independently", () => {
+    for (const name of ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"] as const) {
+      const definition: LifecycleReporterDefinition = { onReport() {}, [name]: () => {} };
+      assert.equal(hasLifecycleHooks(definition), true, name);
+      assert.equal(hasLifecycleHooks(defineReporter({ onReport() {} })), false, `${name} missing`);
+    }
+  });
+
+  it("allows events with no registered hooks", () => {
+    const def = defineReporter({ onReport() { return "done"; } }) as LifecycleReporterDefinition;
+    const result = testLifecycle(def, report, [
+      { name: "onBefore", payload: {} },
+      { name: "onIteration", payload: {} },
+      { name: "onStep", payload: {} },
+      { name: "onError", payload: {} },
+      { name: "onAfter", payload: {} },
+    ]);
+    assert.equal(result.summary, "done");
+  });
+
+  it("collects emitted files", () => {
+    const def = defineReporter({
+      onReport(_report, _config, emit) {
+        emit("events.txt", "complete");
+      },
+    }) as LifecycleReporterDefinition;
+    const result = testLifecycle(def, report, []);
+    assert.equal(result.files["events.txt"], "complete");
+  });
+
+  it("propagates event and final report errors", () => {
+    const definition: LifecycleReporterDefinition = {
+      onStart() { throw new Error("event failed"); },
+      onReport() {},
+    };
+    const def = defineReporter(definition);
+    assert.throws(
+      () => testLifecycle(def, report, [{ name: "onStart", payload: {} }]),
+      /event failed/,
+    );
+    const failing = defineReporter({
+      onReport() { throw new Error("report failed"); },
+    }) as LifecycleReporterDefinition;
+    assert.throws(() => testLifecycle(failing, report, []), /report failed/);
+  });
+});
