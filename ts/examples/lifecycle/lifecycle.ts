@@ -16,6 +16,9 @@ export default defineReporter({
   onStep(event) {
     events.push(`onStep ${event.step ?? event.phase}`);
   },
+  onStdout(event) {
+    events.push(`onStdout ${event.text}`);
+  },
   onError(event) {
     events.push(`onError ${event.phase}`);
   },

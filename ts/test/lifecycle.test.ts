@@ -39,6 +39,9 @@ describe("lifecycle reporters", () => {
       onStep(event: { step?: string }) {
         seen.push(`step:${event.step}`);
       },
+      onStdout(event: { text: string }) {
+        seen.push(`stdout:${event.text}`);
+      },
       onError(event: { phase: string }) {
         seen.push(`error:${event.phase}`);
       },
@@ -56,21 +59,22 @@ describe("lifecycle reporters", () => {
       { name: "onBefore", payload: { run_id: "run-1" } },
       { name: "onIteration", payload: { vu_id: 1, iteration: 1 } },
       { name: "onStep", payload: { phase: "step", step: "login" } },
+      { name: "onStdout", payload: { phase: "step", step: "login", action: "std/log@v1", text: "hello" } },
       { name: "onError", payload: { phase: "check" } },
       { name: "onAfter", payload: { run_id: "run-1" } },
     ]);
     assert.equal(
       result.summary,
-      "start:run-1,before,iteration:1,step:login,error:check,after,report:run-1",
+      "start:run-1,before,iteration:1,step:login,stdout:hello,error:check,after,report:run-1",
     );
-    assert.deepEqual(result.events, ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"]);
+    assert.deepEqual(result.events, ["onStart", "onBefore", "onIteration", "onStep", "onStdout", "onError", "onAfter"]);
   });
 });
 
 
 describe("lifecycle mutation coverage", () => {
   it("detects each lifecycle hook independently", () => {
-    for (const name of ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"] as const) {
+    for (const name of ["onStart", "onBefore", "onIteration", "onStep", "onStdout", "onError", "onAfter"] as const) {
       const definition: LifecycleReporterDefinition = { onReport() {}, [name]: () => {} };
       assert.equal(hasLifecycleHooks(definition), true, name);
       assert.equal(hasLifecycleHooks(defineReporter({ onReport() {} })), false, `${name} missing`);

@@ -22,19 +22,29 @@ export interface LifecycleStepEvent {
   error?: unknown;
 }
 
+export interface LifecycleStdoutEvent {
+  phase: "before" | "after" | "step" | "check";
+  step: string;
+  action: string;
+  vu_id?: number;
+  iteration?: number;
+  text: string;
+}
+
 export interface LifecycleReporterDefinition extends ReporterDefinition {
   onStart?(event: LifecycleStartEvent): void;
   onBefore?(event: { run_id: string }): void;
   onIteration?(event: LifecycleIterationEvent): void;
   onStep?(event: LifecycleStepEvent): void;
+  onStdout?(event: LifecycleStdoutEvent): void;
   onError?(event: LifecycleStepEvent): void;
   onAfter?(event: { run_id: string }): void;
 }
 
-type LifecycleEventName = "onStart" | "onBefore" | "onIteration" | "onStep" | "onError" | "onAfter";
+type LifecycleEventName = "onStart" | "onBefore" | "onIteration" | "onStep" | "onStdout" | "onError" | "onAfter";
 
 export function hasLifecycleHooks(def: ReporterDefinition): boolean {
-  const names: LifecycleEventName[] = ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"];
+  const names: LifecycleEventName[] = ["onStart", "onBefore", "onIteration", "onStep", "onStdout", "onError", "onAfter"];
   return names.some((name) => typeof (def as LifecycleReporterDefinition)[name] === "function");
 }
 
@@ -57,6 +67,7 @@ export function __exportLifecycleReporter(def: LifecycleReporterDefinition, emit
       onBefore: (json: string) => event("onBefore", json),
       onIteration: (json: string) => event("onIteration", json),
       onStep: (json: string) => event("onStep", json),
+      onStdout: (json: string) => event("onStdout", json),
       onError: (json: string) => event("onError", json),
       onAfter: (json: string) => event("onAfter", json),
     },

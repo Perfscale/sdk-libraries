@@ -27,7 +27,7 @@ const report = {
 describe("lifecycle reporter property and fuzz coverage", () => {
   it("keeps event order and final reporting for random valid sequences", () => {
     const state = { value: 0x5eedcafe };
-    const names = ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"] as const;
+    const names = ["onStart", "onBefore", "onIteration", "onStep", "onStdout", "onError", "onAfter"] as const;
     for (let run = 0; run < 250; run++) {
       const expected: string[] = [];
       const definition: LifecycleReporterDefinition = {
@@ -35,6 +35,7 @@ describe("lifecycle reporter property and fuzz coverage", () => {
         onBefore() { expected.push("onBefore"); },
         onIteration() { expected.push("onIteration"); },
         onStep() { expected.push("onStep"); },
+        onStdout() { expected.push("onStdout"); },
         onError() { expected.push("onError"); },
         onAfter() { expected.push("onAfter"); },
         onReport() {
@@ -59,7 +60,7 @@ describe("lifecycle reporter property and fuzz coverage", () => {
     const state = { value: 0x0badc0de };
     const def = defineReporter({ onReport() {} }) as LifecycleReporterDefinition;
     const glue = __exportLifecycleReporter(def, () => {});
-    const names = ["onStart", "onBefore", "onIteration", "onStep", "onError", "onAfter"] as const;
+    const names = ["onStart", "onBefore", "onIteration", "onStep", "onStdout", "onError", "onAfter"] as const;
     for (let i = 0; i < 5000; i++) {
       const malformed = ["{", "[1,2", "\"unterminated", `{"x":`][i % 4]!;
       const result = glue.lifecycle[names[i % names.length]!](malformed);
