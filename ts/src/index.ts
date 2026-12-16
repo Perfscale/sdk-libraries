@@ -527,6 +527,7 @@ export function __exportConfigSchema(def: ExportableDefinition): { configSchema(
 }
 
 export * from "./report.ts";
+export * from "./lifecycle.ts";
 export {
   defineSteps,
   StepCtx,

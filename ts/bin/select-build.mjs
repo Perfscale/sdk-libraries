@@ -14,7 +14,7 @@
  * capability: it selects the `-exec` world whose `host-exec` import the
  * generated wrapper binds. It is only valid for `--kind steps`.
  */
-export function selectBuild({ kind, process: proc = false, hasConfigSchema = false }) {
+export function selectBuild({ kind, process: proc = false, hasConfigSchema = false, lifecycle = false }) {
   if (proc && kind !== "steps") {
     throw new Error(`--process requires --kind steps, got --kind ${kind}`);
   }
@@ -28,9 +28,9 @@ export function selectBuild({ kind, process: proc = false, hasConfigSchema = fal
       };
     case "reporter":
       return {
-        witSubdir: "wit/reporter",
+        witSubdir: lifecycle ? "wit/reporter-lifecycle" : "wit/reporter",
         witFile: "reporter.wit",
-        worldName: "perfscale-reporter",
+        worldName: lifecycle ? "perfscale-lifecycle-reporter" : "perfscale-reporter",
         hostExecImport: null,
       };
     case "steps":

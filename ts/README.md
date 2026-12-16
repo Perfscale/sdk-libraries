@@ -351,6 +351,25 @@ typed as `ReportV1` ([`src/report.ts`](src/report.ts), a hand-written mirror of
 the engine's `report/v1.rs`). A runnable example lives in
 [`examples/summary`](examples/summary) (`npm run example:build:reporter`).
 
+### Opt-in lifecycle tracing
+
+A `perfscale:reporter@0.2.0` component also receives only `onReport` by
+default. To keep one component instance and receive `onStart`, `onBefore`,
+`onIteration`, `onStep`, `onStdout`, `onError` and `onAfter`, enable tracing
+for that reporter in the run configuration:
+
+```yaml
+report:
+  reporters:
+    - use: wasm:./lifecycle.wasm
+      trace: true
+      with: { output: ./artifacts/lifecycle }
+```
+
+Tracing is intended for diagnostics that need exact event order. Summary
+reporters should use the `steps` aggregates in `report@v1` and leave `trace`
+disabled.
+
 ## License
 
 Dual-licensed under [MIT](../LICENSE-MIT) or
